@@ -32,15 +32,25 @@ jobs:
         env:
           TITAN_SIGNING_KEY: ${{ secrets.TITAN_SIGNING_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # PR title and branch names are written by whoever opens the PR.
+          # Pass them through env, never by ${{ }} inside run:, so the shell
+          # never parses them as script (GitHub "script injection" guidance).
+          PR_TENANT: ${{ github.repository_owner }}
+          PR_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_HEAD_REF: ${{ github.head_ref }}
+          PR_BASE_REF: ${{ github.base_ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           python scripts/ci_evaluate.py \
-            --tenant "${{ github.repository_owner }}" \
-            --repo "${{ github.repository }}" \
-            --pr "${{ github.event.pull_request.number }}" \
-            --title "${{ github.event.pull_request.title }}" \
-            --branch "${{ github.head_ref }}" \
-            --base "${{ github.base_ref }}" \
-            --sha "${{ github.event.pull_request.head.sha }}"
+            --tenant "$PR_TENANT" \
+            --repo "$PR_REPO" \
+            --pr "$PR_NUMBER" \
+            --title "$PR_TITLE" \
+            --branch "$PR_HEAD_REF" \
+            --base "$PR_BASE_REF" \
+            --sha "$PR_HEAD_SHA"
 
       - name: Upload receipt artifact
         if: always()
